@@ -6,11 +6,6 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use TryHackX\MagnetLink\Model\MagnetLink;
 
-/**
- * The display name read from a magnet's dn= parameter (fully controlled by the post's
- * author). It is stored as-is apart from cleanup — escaping is the frontend's job, so
- * a quote must survive here and be escaped there (js/tests/escapeHtml.test.mjs).
- */
 class MagnetNameTest extends TestCase
 {
     private const HASH = 'xt=urn:btih:0123456789abcdef0123456789abcdef01234567';
@@ -54,5 +49,34 @@ class MagnetNameTest extends TestCase
     {
         $this->assertNull($this->nameOf('%20%20'));
         $this->assertNull(MagnetLink::nameFromUri('magnet:?' . self::HASH));
+        $this->assertNull($this->nameOf('%E2%80%8B%E2%80%8B'), 'only invisible characters');
+    }
+
+    #[Test]
+    public function invisible_characters_go_away_only_at_the_ends(): void
+    {
+        $family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}";
+
+        $this->assertSame('Film', $this->nameOf('%C2%A0%E2%80%8BFilm%E2%80%8B'));
+        $this->assertSame($family . ' x', $this->nameOf(rawurlencode($family) . '%20x'));
+        $this->assertSame('x ' . $family, $this->nameOf('x%20' . rawurlencode($family)));
+    }
+
+    #[Test]
+    public function dots_separate_words_but_not_the_parts_of_a_number(): void
+    {
+        $this->assertSame('Matrix (1999) [6.55 GiB]', $this->nameOf('Matrix%20%281999%29%20%5B6.55%20GiB%5D'));
+        $this->assertSame('Sintel 2010 2160p DTS-HD MA 5.1 x265', $this->nameOf('Sintel.2010.2160p.DTS-HD.MA.5.1.x265'));
+        $this->assertSame('Show S01E02 720p v1 2 3', $this->nameOf('Show.S01E02.720p.v1.2.3'));
+        $this->assertSame('Shrek [700.00 MiB]', $this->nameOf('Shrek_%5B700.00+MiB%5D'));
+    }
+
+    #[Test]
+    public function a_size_that_makes_no_sense_is_not_shown(): void
+    {
+        $size = fn (string $xl): ?string => (new MagnetLink(['magnet_uri' => 'magnet:?' . self::HASH . '&xl=' . $xl]))->getFormattedFileSize();
+
+        $this->assertSame(['1 GiB', '6.55 GiB', '1 TiB', '512 B'], array_map($size, ['1073741824', '7033114624', '1099511627776', '512']));
+        $this->assertSame([null, null], array_map($size, ['99999999999999999999999', '0']));
     }
 }

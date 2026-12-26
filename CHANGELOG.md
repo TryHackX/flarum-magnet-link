@@ -5,10 +5,52 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-**Note:** Features marked with **[Flarum 2.x]** apply specifically to the
-2.x branch of this extension designed for Flarum 2.0+.
+## [2.11.0] - 2026-12-26
 
-## [Unreleased]
+Needs Flarum 2.1. After the update run `php flarum migrate` and `php flarum cache:clear`. Links pasted in old posts without the `[magnet]` tag stay text until you change them: *Access*, *Old posts*, or `php flarum magnet:reparse --dry-run` first.
+
+### Added
+- **A pasted magnet link becomes a card also without the `[magnet]` tag** (can be switched off). In a code block it stays text.
+- **Your own tracker can be asked first**, about all magnets of a discussion in one question, so the numbers are there at once.
+- The card shows when the numbers were checked and by which tracker. When trackers are silent, it shows the last known numbers and says so.
+- *Copy all magnets* under posts with at least three.
+- A hint after a click for people who have no torrent program, with a copy button. Everyone can switch it off.
+- A button that opens the page about the torrent on your tracker or on any other site.
+- The number of seeders on the list of discussions, on phones too, and sorting by it (`magnetSeeders`). Off by default.
+- Refreshing of the numbers in the background. Off by default. `php flarum magnet:refresh-stats --all` gets the first numbers of all magnets.
+- Torrents of version 2 (`urn:btmh`).
+- In the panel: tabs, a list of all magnets with clicks from the last 7 and 30 days, a tool that checks a tracker, a warning when an extension of PHP is missing, and a question before the extension is switched off, because posts show the links to everybody then.
+- `php flarum magnet:cleanup`, which runs by itself every day: it forgets IP addresses and accounts of clicks after 30 days, tidies up after deleted posts and accounts, and can delete magnets that nothing uses (off by default, `--dry-run` shows how many there are).
+
+### Changed
+- **The name and the buttons of a card are there at once.** Numbers come later, for the cards that are on the screen, three at a time. A card no longer stays with the word "busy".
+- Whoever can edit the post can change the name on the card: moderators too, but no longer an author whose time for editing has passed or who is suspended.
+- When a link in a post is corrected, its clicks and its name stay with it.
+- One household with IPv6 counts as one person, and a click counts for a discussion only when the magnet is in it.
+- Sorting by clicks no longer goes through the whole history.
+- The window for changing the name is a window of Flarum: it works with the keyboard and shows errors. The tooltip on the list also works with the keyboard.
+- Larger numbers and buttons on phones, darker numbers in the light theme, and a dark card only in the dark theme of the forum.
+- Posts and the list ask the database and the trackers much less.
+- The donation window is replaced by a link to the README.
+
+### Fixed
+- **"Log in" and "Sign up" on the card of a guest open the windows of Flarum** instead of a page with an error.
+- **Someone could change the numbers of a magnet in another person's post** by posting the same torrent with their own tracker.
+- **E-mails carried the link** when the tag was written as `[magnet=1]` or `[magnet:1]`.
+- Copying works in Safari and on iPhones. When the browser refuses, a window shows the link.
+- Trackers with a key or a longer path in the address are asked at the right address, and a tracker repeated in a link is asked once.
+- "No tracker answered" is not shown when a tracker did answer, or when there was no time to ask. A torrent that people only download no longer counts as unknown.
+- A click on a magnet while writing a post no longer asks whether to leave the page.
+- The preview of a post does not say "Invalid magnet link" about a good link.
+- The magnet button of the editor writes in the right field and does not break undoing.
+- Several clicks at the same moment count once.
+- A tracker whose name does not exist no longer holds the card longer than allowed.
+- Names keep the dot in numbers: "6.55 GiB" and "5.1" instead of "6 55 GiB" and "5 1".
+- Messages that were only in English are translated.
+
+### Removed
+- The *classic* engine, which worked without cURL. It could keep a PHP process busy for hours.
+- The button and the endpoint for changing tokens. `php flarum magnet:retokenize` stays.
 
 ## [2.10.2] - 2026-10-20
 

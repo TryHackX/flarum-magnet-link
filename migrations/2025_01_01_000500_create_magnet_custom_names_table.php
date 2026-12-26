@@ -11,7 +11,6 @@ return Migration::createTable('magnet_custom_names', function (Blueprint $table)
     $table->string('custom_name', 500);
     $table->timestamps();
 
-    // Jedna niestandardowa nazwa na magnet per post
     $table->unique(['magnet_link_id', 'post_id']);
 
     $table->foreign('magnet_link_id')

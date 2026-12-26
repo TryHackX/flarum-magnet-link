@@ -26,19 +26,4 @@ class MagnetCustomName extends AbstractModel
     ];
 
     public $timestamps = true;
-
-    public function magnetLink()
-    {
-        return $this->belongsTo(MagnetLink::class, 'magnet_link_id');
-    }
-
-    /**
-     * Znajdź niestandardową nazwę dla konkretnego magneta w konkretnym poście
-     */
-    public static function findForMagnetAndPost(int $magnetLinkId, int $postId): ?self
-    {
-        return static::where('magnet_link_id', $magnetLinkId)
-            ->where('post_id', $postId)
-            ->first();
-    }
 }

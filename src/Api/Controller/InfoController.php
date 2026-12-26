@@ -2,139 +2,51 @@
 
 namespace TryHackX\MagnetLink\Api\Controller;
 
-use Flarum\Http\RequestUtil;
-use Flarum\Post\Post;
 use Flarum\Settings\SettingsRepositoryInterface;
-use Laminas\Diactoros\Response\JsonResponse;
-use Psr\Http\Message\ResponseInterface;
+use Flarum\User\User;
+use Illuminate\Support\Arr;
 use Psr\Http\Message\ServerRequestInterface;
-use Psr\Http\Server\RequestHandlerInterface;
-use TryHackX\MagnetLink\Model\MagnetLink;
-use TryHackX\MagnetLink\Model\MagnetCustomName;
-use TryHackX\MagnetLink\Service\TrackerScraper;
-use TryHackX\MagnetLink\Service\RefreshLimiter;
-use TryHackX\MagnetLink\Concerns\ResolvesClientIp;
-use TryHackX\MagnetLink\Concerns\ChecksMagnetAccess;
-use TryHackX\MagnetLink\Concerns\ResolvesRouteParam;
-use TryHackX\MagnetLink\Support\IntSetting;
+use TryHackX\MagnetLink\Cards;
+use TryHackX\MagnetLink\MagnetAccess;
+use TryHackX\MagnetLink\Stats\RefreshLimiter;
+use TryHackX\MagnetLink\Stats\ScrapeLimits;
+use TryHackX\MagnetLink\Stats\TrackerScraper;
+use TryHackX\MagnetLink\Support\ClientIp;
 
-class InfoController implements RequestHandlerInterface
+class InfoController extends MagnetController
 {
-    use ResolvesClientIp;
-    use ChecksMagnetAccess;
-    use ResolvesRouteParam;
-
     public function __construct(
-        protected SettingsRepositoryInterface $settings,
+        SettingsRepositoryInterface $settings,
+        MagnetAccess $access,
+        protected Cards $cards,
         protected TrackerScraper $scraper,
-        protected RefreshLimiter $refreshLimiter
+        protected RefreshLimiter $limiter,
     ) {
+        parent::__construct($settings, $access);
     }
 
-    public function handle(ServerRequestInterface $request): ResponseInterface
+    protected function answer(ServerRequestInterface $request, User $actor): array
     {
-        $actor = RequestUtil::getActor($request);
+        $params = $request->getQueryParams();
+        $magnet = $this->magnet(Arr::get($params, 'token'));
+        $limits = ScrapeLimits::forTopic($this->settings);
+        $refused = null;
+        $again = ! empty($params['refresh']);
 
-        // Bramka uprawnień (wspólna — patrz ChecksMagnetAccess).
-        if ($error = $this->magnetAccessError($actor)) {
-            return $error;
+        if ($again) {
+            $key = $this->scraper->statsKey($magnet, $limits);
+            $check = $this->limiter->tryConsume($key, ClientIp::of($request));
+            $again = $check['allowed'];
+            $refused = $again ? null : ['limited' => true, 'reason' => $check['reason'], 'retry_after' => $check['retry_after']];
         }
 
-        // Pobierz token z trasy (query → atrybut → URI; patrz ResolvesRouteParam).
-        $token = $this->resolveRouteParam($request, 'token', '/\/magnet\/info\/([a-f0-9]{64})$/i');
+        $state = $this->scraper->state($magnet, $limits, $again);
 
-        if (empty($token) || !preg_match('/^[a-f0-9]{64}$/i', $token)) {
-            return new JsonResponse([
-                'success' => false,
-                'error' => 'invalid_token',
-                'message' => 'Invalid token format'
-            ], 400);
+        if ($again && ($state['error_type'] ?? null) === 'busy') {
+            $this->limiter->refund($key, ClientIp::of($request));
         }
 
-        // Znajdź magnet link po tokenie
-        $magnetLink = MagnetLink::findByToken($token);
-        
-        if (!$magnetLink) {
-            return new JsonResponse([
-                'success' => false,
-                'error' => 'not_found',
-                'message' => 'Magnet link not found'
-            ], 404);
-        }
-
-        // Przygotuj odpowiedź (BEZ magnet URI!)
-        $response = [
-            'success' => true,
-            'token' => $magnetLink->token,
-            'name' => $magnetLink->name,
-            'info_hash' => $magnetLink->info_hash,
-            'click_count' => $magnetLink->click_count,
-        ];
-        
-        // Sprawdź niestandardową nazwę jeśli podano post_id
-        $queryParams = $request->getQueryParams();
-        $postId = isset($queryParams['post_id']) ? (int) $queryParams['post_id'] : null;
-
-        // BEZPIECZEŃSTWO (audyt IDOR): rozwiąż post_id TYLKO w zakresie widoczności
-        // aktora — $queryParams['post_id'] jest sterowane przez klienta. Bez tego
-        // user z uprawnieniem viewMagnetLinks mógł podać zgadnięte id ukrytego/
-        // moderowanego posta i wyciągnąć dla niego custom-name. Spójne z atrybucją
-        // kliknięć w ClickController. Niewidoczny/nieistniejący post → null (po
-        // prostu brak custom_name w odpowiedzi, bez zdradzania istnienia posta).
-        if ($postId !== null) {
-            $visiblePost = Post::whereVisibleTo($actor)->find($postId);
-            $postId = $visiblePost ? (int) $visiblePost->id : null;
-        }
-
-        if ($postId) {
-            $customName = MagnetCustomName::findForMagnetAndPost($magnetLink->id, $postId);
-            if ($customName) {
-                $response['custom_name'] = $customName->custom_name;
-                $response['has_custom_name'] = true;
-            } else {
-                $response['has_custom_name'] = false;
-            }
-        }
-
-        // Dodaj rozmiar pliku jeśli dostępny
-        $fileSize = $magnetLink->getFileSize();
-        if ($fileSize !== null) {
-            $response['file_size'] = $fileSize;
-            $response['file_size_formatted'] = $magnetLink->getFormattedFileSize();
-        }
-
-        // Scrapuj trackery (walidacja hostów, limity, cache i agregacja są
-        // w TrackerScraper). Przycisk odświeżania wysyła ?refresh=1, co — jeśli
-        // limity na to pozwolą — pomija cache i wymusza świeże odpytanie
-        // (a świeży wynik trafia do współdzielonego cache, więc widzą go potem
-        // wszyscy: w temacie, w tooltipie i na stronie głównej).
-        $doBypass = false;
-        if (!empty($queryParams['refresh'])) {
-            $check = $this->refreshLimiter->tryConsume($magnetLink->info_hash, $this->getClientIp($request));
-            if ($check['allowed']) {
-                $doBypass = true;
-            } else {
-                // Limit/cooldown — nie scrapujemy ponownie, zwracamy aktualny
-                // (świeży) wynik z cache + podpowiedź dla frontendu.
-                $response['refresh'] = [
-                    'limited' => true,
-                    'reason' => $check['reason'],          // 'cooldown' | 'quota'
-                    'retry_after' => $check['retry_after'],
-                ];
-            }
-        }
-
-        // Budżet czasu scrapowania dla widoku w TEMACIE (karta w poście).
-        // Konfigurowalny przez admina (topic_scrape_budget), twardo ograniczony
-        // sufitem TrackerScraper::HARD_TIME_BUDGET (anty-DoS). Większy niż budżet
-        // tooltipa, bo to główny, dokładny widok danych magnetu.
-        // Floor = 2 (nie 1): budżet 1 s nie zdąży skontaktować ani jednego
-        // trackera przez guard `remaining < 1.0` w computeScrape (martwa strefa).
-        $budget = IntSetting::get($this->settings, 'tryhackx-magnet-link.topic_scrape_budget', 15);
-        $budget = max(2, min($budget, (int) TrackerScraper::HARD_TIME_BUDGET));
-
-        $response['scrape'] = $this->scraper->scrapeForMagnet($magnetLink, microtime(true) + $budget, $doBypass);
-
-        return new JsonResponse($response);
+        return $this->cards->of([[$magnet, self::postId(Arr::get($params, 'post_id'))]], [$magnet->id => $state], $actor)[0]
+            + ($refused === null ? [] : ['refresh' => $refused]);
     }
 }

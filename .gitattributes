@@ -1,11 +1,10 @@
 * text=auto eol=lf
 
-*.png binary
+*.webp binary
 
-# Not needed in installed copies (composer dist archives).
-/tests export-ignore
-/js/tests export-ignore
 /.gitattributes export-ignore
+/.github export-ignore
 /.gitignore export-ignore
-# README screenshots (~2.6 MB) — rendered from the repository, never used by an install.
 /assets export-ignore
+/js/tests export-ignore
+/tests export-ignore

@@ -3,18 +3,13 @@
 namespace TryHackX\MagnetLink\Console;
 
 use Flarum\Console\AbstractCommand;
-use TryHackX\MagnetLink\Service\MagnetReparser;
+use Flarum\Post\CommentPost;
+use Symfony\Component\Console\Input\InputOption;
+use TryHackX\MagnetLink\MagnetReparser;
 
-/**
- * `php flarum magnet:reparse`
- *
- * Backfills posts that contain magnet links saved before the extension was
- * enabled. Preferred over the admin button for large forums because it is not
- * bound by an HTTP request timeout.
- */
 class ReparseMagnetsCommand extends AbstractCommand
 {
-    public function __construct(protected MagnetReparser $reparser)
+    public function __construct(private MagnetReparser $reparser)
     {
         parent::__construct();
     }
@@ -23,18 +18,16 @@ class ReparseMagnetsCommand extends AbstractCommand
     {
         $this
             ->setName('magnet:reparse')
-            ->setDescription('Re-parse posts whose magnet links were saved before the Magnet Link extension was enabled.');
+            ->setDescription('Turn magnet links of old posts into cards')
+            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Only list the posts, change nothing');
     }
 
     protected function fire(): int
     {
-        $this->info('Scanning for posts with unprocessed magnet links…');
+        $dry = (bool) $this->input->getOption('dry-run');
+        $count = $this->reparser->reparse($dry, fn (CommentPost $post) => $this->output->writeln("  post {$post->id}, topic {$post->discussion_id}: {$post->discussion?->title}"));
 
-        $count = $this->reparser->reparseAll(function ($post) {
-            $this->output->writeln("  • re-parsed post #{$post->id} (discussion #{$post->discussion_id})");
-        });
-
-        $this->info("Done. Re-parsed {$count} post(s).");
+        $this->info($dry ? "Posts to change: {$count}. Nothing has been changed." : "Changed posts: {$count}.");
 
         return 0;
     }

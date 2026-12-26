@@ -1,6 +1,6 @@
 {
     "name": "tryhackx/flarum-magnet-link",
-    "description": "Secure magnet link integration for Flarum with SHA-256 token protection, SSRF-hardened tracker scraping, live click counters, and an optimized discussion list preview tooltip.",
+    "description": "Magnet links for Flarum: a card with the name, size, seeders and clicks, and the link itself only for the people you allow.",
     "keywords": [
         "flarum",
         "extension",
@@ -8,12 +8,7 @@
         "torrent",
         "bbcode",
         "tracker",
-        "scraper",
-        "ssrf-protection",
-        "token-security",
-        "click-counter",
-        "tooltip",
-        "backfill"
+        "seeders"
     ],
     "type": "flarum-extension",
     "license": "MIT",
@@ -28,20 +23,33 @@
         "issues": "https://github.com/TryHackX/flarum-magnet-link/issues",
         "source": "https://github.com/TryHackX/flarum-magnet-link"
     },
+    "funding": [
+        {
+            "type": "other",
+            "url": "https://github.com/TryHackX/flarum-magnet-link#support-the-project"
+        }
+    ],
     "require": {
         "php": "^8.3",
-        "flarum/core": "^2.0.2",
+        "flarum/core": "^2.1",
         "s9e/text-formatter": "^2.0"
+    },
+    "require-dev": {
+        "flarum/bbcode": "^2.0",
+        "flarum/markdown": "^2.0",
+        "flarum/subscriptions": "^2.0",
+        "flarum/suspend": "^2.0",
+        "flarum/testing": "^2.0"
+    },
+    "suggest": {
+        "ext-curl": "Numbers of seeders from HTTP(S) trackers",
+        "ext-sockets": "Numbers of seeders from UDP trackers, which most public ones are"
     },
     "autoload": {
         "psr-4": {
             "TryHackX\\MagnetLink\\": "src/",
             "Scrapeer\\": "src/Scraper/"
         }
-    },
-    "require-dev": {
-        "flarum/subscriptions": "^2.0",
-        "flarum/testing": "^2.0"
     },
     "autoload-dev": {
         "psr-4": {
@@ -59,9 +67,9 @@
     },
     "scripts-descriptions": {
         "test": "Runs all PHP tests.",
-        "test:unit": "Runs the PHP unit tests (JavaScript: node --test js/tests/*.test.mjs).",
+        "test:unit": "Runs the PHP unit tests.",
         "test:integration": "Runs the PHP integration tests (needs test:setup once).",
-        "test:setup": "Sets up a database for the integration tests (SQLite by default)."
+        "test:setup": "Installs the throw-away Flarum the integration tests run against."
     },
     "extra": {
         "flarum-extension": {
@@ -73,6 +81,9 @@
                 "backgroundColor": "#1a1a2e"
             }
         }
+    },
+    "config": {
+        "sort-packages": true
     },
     "minimum-stability": "dev",
     "prefer-stable": true

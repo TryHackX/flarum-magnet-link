@@ -11,11 +11,9 @@ return Migration::createTable('magnet_clicks', function (Blueprint $table) {
     $table->unsignedInteger('post_id')->nullable();
     $table->timestamp('click_time')->useCurrent();
     
-    // Indeksy dla szybkiego wyszukiwania
     $table->index(['magnet_link_id', 'ip_address', 'click_time']);
     $table->index(['ip_address', 'click_time']);
     
-    // Klucz obcy
     $table->foreign('magnet_link_id')
         ->references('id')
         ->on('magnet_links')

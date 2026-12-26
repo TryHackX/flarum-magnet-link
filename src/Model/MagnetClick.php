@@ -2,13 +2,13 @@
 
 namespace TryHackX\MagnetLink\Model;
 
-use Flarum\Database\AbstractModel;
 use Carbon\Carbon;
+use Flarum\Database\AbstractModel;
 
 /**
  * @property int $id
  * @property int $magnet_link_id
- * @property string $ip_address
+ * @property string|null $ip_address
  * @property int|null $user_id
  * @property int|null $post_id
  * @property \Carbon\Carbon $click_time
@@ -28,59 +28,28 @@ class MagnetClick extends AbstractModel
 
     public $timestamps = false;
 
-    /**
-     * Relacja do magnet linka
-     */
-    public function magnetLink()
-    {
-        return $this->belongsTo(MagnetLink::class, 'magnet_link_id');
-    }
-
-    /**
-     * Sprawdź czy IP kliknęło ostatnio ten sam magnet
-     */
-    public static function hasRecentClick(int $magnetLinkId, string $ip, int $intervalDays): bool
+    public static function hasRecentClick(int $magnetLinkId, string $ip, int $days): bool
     {
         return static::where('magnet_link_id', $magnetLinkId)
             ->where('ip_address', $ip)
-            ->where('click_time', '>=', Carbon::now()->subDays($intervalDays))
+            ->where('click_time', '>=', Carbon::now()->subDays($days))
             ->exists();
     }
 
-    /**
-     * Policz kliknięcia IP w określonym czasie
-     */
-    public static function countRecentClicks(string $ip, int $intervalMinutes): int
+    public static function countRecentClicks(string $ip, int $minutes): int
     {
         return static::where('ip_address', $ip)
-            ->where('click_time', '>=', Carbon::now()->subMinutes($intervalMinutes))
+            ->where('click_time', '>=', Carbon::now()->subMinutes($minutes))
             ->count();
     }
 
-    /**
-     * Usuń wpisy starsze niż $cutoff — retencja logu kliknięć (opt-in,
-     * Console\PruneMagnetClicksCommand). Kasuje porcjami przez SELECT id + DELETE
-     * whereIn, żeby nie blokować tabeli jednym wielkim DELETE i być przenośnym
-     * (DELETE ... LIMIT nie jest wspierane wszędzie).
-     *
-     * Zagregowany licznik magnet_links.click_count NIE jest ruszany — sumy zostają.
-     *
-     * @return int Liczba usuniętych wierszy.
-     */
     public static function pruneOlderThan(Carbon $cutoff, int $chunkSize = 5000): int
     {
         $total = 0;
 
         do {
-            $ids = static::where('click_time', '<', $cutoff)
-                ->limit($chunkSize)
-                ->pluck('id');
-
-            if ($ids->isEmpty()) {
-                break;
-            }
-
-            $total += static::whereIn('id', $ids)->delete();
+            $ids = static::where('click_time', '<', $cutoff)->limit($chunkSize)->pluck('id');
+            $total += $ids->isEmpty() ? 0 : static::whereIn('id', $ids)->delete();
         } while ($ids->count() === $chunkSize);
 
         return $total;

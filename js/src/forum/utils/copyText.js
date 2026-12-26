@@ -1,42 +1,45 @@
+function copySelected(text) {
+  const area = document.createElement('textarea');
+
+  area.value = text;
+  area.readOnly = true;
+  area.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+  document.body.append(area);
+  area.select();
+
+  try {
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    area.remove();
+  }
+}
+
 /**
- * Copy text to the clipboard; resolves to whether it worked.
- *
- * The Clipboard API exists only on secure (https) pages and can be refused by the
- * browser — then fall back to a selected, off-screen textarea + execCommand('copy')
- * (which also needs the click's user activation, still valid at that point).
- *
- * Declared first and exported at the bottom: flarum-webpack-config's module-registry
- * loader reads the first word after the default-export keywords as the module's name
- * (it would register "async" and break the whole forum bundle). For the same reason
- * keep that keyword pair out of this file's comments.
+ * @param {string|Promise<string>} text
+ * @returns {Promise<boolean>} false when the browser refused, rejected when the text did not come
  */
 async function copyText(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        try {
-            await navigator.clipboard.writeText(text);
-            return true;
-        } catch (e) {
-            // fall through to the legacy path
-        }
-    }
+  const coming = Promise.resolve(text);
 
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.setAttribute('readonly', '');
-    textarea.style.position = 'fixed';
-    textarea.style.top = '-1000px';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    let ok = false;
+  if (navigator.clipboard?.write && window.ClipboardItem) {
     try {
-        ok = document.execCommand('copy');
-    } catch (e) {
-        ok = false;
-    }
-    document.body.removeChild(textarea);
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': coming.then((value) => new Blob([value], { type: 'text/plain' })) })]);
 
-    return ok;
+      return true;
+    } catch {}
+  }
+
+  const value = await coming;
+
+  try {
+    await navigator.clipboard.writeText(value);
+
+    return true;
+  } catch {
+    return copySelected(value);
+  }
 }
 
 export default copyText;

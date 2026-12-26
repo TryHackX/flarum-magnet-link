@@ -3,19 +3,12 @@
 namespace TryHackX\MagnetLink\Console;
 
 use Flarum\Console\AbstractCommand;
-use TryHackX\MagnetLink\Service\TokenRetokenizer;
+use Symfony\Component\Console\Input\InputOption;
+use TryHackX\MagnetLink\TokenRetokenizer;
 
-/**
- * `php flarum magnet:retokenize`
- *
- * Re-derives every magnet token onto the current (secret per-install salt)
- * scheme. Run once after upgrading from a version that used the old, public
- * fallback salt. Preferred over the admin button for large forums because it is
- * not bound by an HTTP request timeout. Idempotent.
- */
 class RetokenizeMagnetsCommand extends AbstractCommand
 {
-    public function __construct(protected TokenRetokenizer $retokenizer)
+    public function __construct(private TokenRetokenizer $retokenizer)
     {
         parent::__construct();
     }
@@ -24,24 +17,21 @@ class RetokenizeMagnetsCommand extends AbstractCommand
     {
         $this
             ->setName('magnet:retokenize')
-            ->setDescription('Re-derive all magnet tokens onto the current secret-salt scheme (run once after upgrading).');
+            ->setDescription('Repair cards after the secret salt of the extension has been lost')
+            ->addOption('force', null, InputOption::VALUE_NONE, 'Count all tokens again also when they look right');
     }
 
     protected function fire(): int
     {
-        if (! $this->retokenizer->isNeeded()) {
-            $this->info('Tokens are already on the current scheme. Nothing to do.');
+        if (! $this->input->getOption('force') && ! $this->retokenizer->isNeeded()) {
+            $this->info('Tokens look right, nothing to do. --force counts them again.');
 
             return 0;
         }
 
-        $this->info('Re-tokenizing magnet links…');
+        [$changed, $merged] = $this->retokenizer->retokenize();
 
-        $count = $this->retokenizer->retokenize(function ($magnet) {
-            $this->output->writeln("  • re-tokenized magnet #{$magnet->id}");
-        });
-
-        $this->info("Done. Re-tokenized {$count} magnet link(s).");
+        $this->info("Changed tokens: {$changed}, joined copies of the same link: {$merged}.");
 
         return 0;
     }

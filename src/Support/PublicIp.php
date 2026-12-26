@@ -2,16 +2,6 @@
 
 namespace TryHackX\MagnetLink\Support;
 
-/**
- * "Is this a public, routable address?" — the one range check behind the scraper's
- * SSRF guard (TrackerScraper::hostIsPublic() and the hardened engine's IP pinning).
- *
- * PHP's FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE alone lets through
- * ranges that can still reach the server's own network: carrier-grade NAT
- * (100.64.0.0/10), 192.0.0.0/24, benchmarking (198.18.0.0/15), multicast, and IPv6
- * forms that embed or tunnel an IPv4 address (IPv4-mapped/compatible, NAT64
- * 64:ff9b::/96, 6to4 2002::/16, Teredo 2001::/32) plus ULA, link-local and multicast.
- */
 final class PublicIp
 {
     public static function isPublic(string $ip): bool
