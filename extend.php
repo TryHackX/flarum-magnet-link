@@ -173,12 +173,11 @@ return [
         ->command(Console\PruneMagnetClicksCommand::class)
         ->command(Console\PruneMagnetBansCommand::class)
         ->schedule(Console\CleanupCommand::class, function (Event $event): void {
-            $event->dailyAt('04:10')->withoutOverlapping(60)->runInBackground();
+            $event->dailyAt('04:10')->withoutOverlapping(60);
         })
         ->schedule(Console\RefreshStatsCommand::class, function (Event $event): void {
             $event->everyFiveMinutes()
                 ->when(fn (): bool => resolve(SettingsRepositoryInterface::class)->get('tryhackx-magnet-link.background_enabled') && resolve(SettingsRepositoryInterface::class)->get('tryhackx-magnet-link.scraper_enabled'))
-                ->withoutOverlapping(4)
-                ->runInBackground();
+                ->withoutOverlapping(4);
         }),
 ];

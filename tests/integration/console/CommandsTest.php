@@ -3,6 +3,8 @@
 namespace TryHackX\MagnetLink\Tests\integration\console;
 
 use Carbon\Carbon;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use PHPUnit\Framework\Attributes\Test;
 use TryHackX\MagnetLink\Console\PruneMagnetBansCommand;
 use TryHackX\MagnetLink\Console\PruneMagnetClicksCommand;
@@ -15,6 +17,16 @@ use TryHackX\MagnetLink\Tests\integration\MagnetTestCase;
 
 class CommandsTest extends MagnetTestCase
 {
+    #[Test]
+    public function the_scheduler_waits_for_both_tasks(): void
+    {
+        $events = collect($this->app()->getContainer()->make(Schedule::class)->events())->filter(fn (Event $event): bool => str_contains((string) $event->command, 'magnet:'))->values();
+
+        $this->assertSame(['10 4 * * *', '*/5 * * * *'], $events->map(fn (Event $event): string => $event->expression)->all());
+        $this->assertSame([false, false], $events->map(fn (Event $event): bool => $event->runInBackground)->all());
+        $this->assertSame([true, true], $events->map(fn (Event $event): bool => $event->withoutOverlapping)->all());
+    }
+
     #[Test]
     public function the_history_can_go_and_the_counters_stay(): void
     {

@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.11.1] - 2026-12-26
+
+### Fixed
+- The refreshing of the numbers and the daily cleaning run to the end when systemd starts the scheduler of the forum, and leave no `schedule:finish` error in the log.
+
 ## [2.11.0] - 2026-12-26
 
 Needs Flarum 2.1. After the update run `php flarum migrate` and `php flarum cache:clear`. Links pasted in old posts without the `[magnet]` tag stay text until you change them: *Access*, *Old posts*, or `php flarum magnet:reparse --dry-run` first.
