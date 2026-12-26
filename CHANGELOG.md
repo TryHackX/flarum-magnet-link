@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.12.0] - 2026-12-26
+
+After the update run `php flarum cache:clear`. There is nothing to migrate.
+
+### Added
+- *That button only for torrents from my tracker* (*Look*, *Card*, off by default): the button that opens the page about a torrent disappears from torrents that your tracker does not have. It counts when the link has a host of your tracker, by http or udp and on any port, or when your tracker was the one that counted the seeders. The hosts are found in the other settings and in Homepage Blocks, and can be typed in.
+
+### Changed
+- The number of seeders on the list of discussions changes at once when the tooltip or a card in the discussion brings a newer one. Before, it needed a refresh of the page.
+- The API answers of the tooltip and of the cards have `list_seeders`: the number for the list, by the id of the discussion.
+- New pictures in the README.
+
+### Fixed
+- Icons on the tabs of the panel stand level with their text.
+
 ## [2.11.1] - 2026-12-26
 
 ### Fixed

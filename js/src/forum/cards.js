@@ -117,7 +117,7 @@ function statsView(stats, waiting) {
 export function magnetView(card, on) {
   const { data, canRename, waiting, refreshing, resting, copied, counted } = card;
   const name = data.custom_name || data.name || data.info_hash;
-  const details = app.forum.attribute('magnetInfoUrl');
+  const details = data.details !== false && app.forum.attribute('magnetInfoUrl');
 
   return (
     <div className="MagnetLink-container">

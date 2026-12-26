@@ -4,6 +4,7 @@ import { tooltipAccessView, tooltipLoadingView, tooltipView } from './cards';
 import TimedCache from './utils/TimedCache';
 import api from './utils/api';
 import cacheSeconds from './utils/cacheSeconds';
+import showListSeeders from './utils/showListSeeders';
 
 const DELAY = 300;
 const GAP = 8;
@@ -78,7 +79,9 @@ export default class DiscussionTooltip {
 
   async ask(discussionId) {
     try {
-      const { magnets } = await this.requests.request(discussionId, api.topicUrl(discussionId));
+      const { magnets, list_seeders: seeders } = await this.requests.request(discussionId, api.topicUrl(discussionId));
+
+      showListSeeders(app.store, seeders);
 
       if (!magnets.some(({ scrape }) => scrape?.error_type === 'busy')) {
         this.cache.set(discussionId, magnets, cacheSeconds(app.forum, magnets.every(complete)));

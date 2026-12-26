@@ -34,6 +34,9 @@ class CardsController extends MagnetController
             }
         }
 
-        return ['cards' => $this->cards->of($wanted, $this->scraper->known($magnets, ScrapeLimits::forTopic($this->settings)), $actor)];
+        return [
+            'cards' => $this->cards->of($wanted, $this->scraper->known($magnets, ScrapeLimits::forTopic($this->settings)), $actor),
+            'list_seeders' => (object) $this->cards->listSeeders(array_column($wanted, 1), $actor),
+        ];
     }
 }

@@ -1,3 +1,4 @@
+import app from 'flarum/admin/app';
 import Extend from 'flarum/common/extenders';
 import MagnetList from './components/MagnetList';
 import OldPosts from './components/OldPosts';
@@ -71,6 +72,8 @@ export default [
     .setting(setting('name_max_lines', 'card', number(1, 20)))
     .setting(setting('stats_justify', 'card', select(['space-between', 'space-around', 'center', 'flex-start'])))
     .setting(setting('info_url_pattern', 'card', text('https://tracker.example.org/?hash={hash}')))
+    .setting(setting('info_only_mine', 'card', undefined, 'info_url_pattern'))
+    .setting(setting('my_tracker_hosts', 'card', () => ({ type: 'text', placeholder: (app.data.magnetLinkMyTracker || []).join(', ') }), 'info_only_mine'))
     .setting(setting('list_seeders', 'list'))
     .setting(setting('tooltip_enabled', 'list'))
     .setting(setting('tooltip_max_magnets', 'list', number(0, 50), 'tooltip_enabled'))

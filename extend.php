@@ -50,6 +50,8 @@ foreach ([
     'copy_all_enabled' => true,
     'click_hint' => true,
     'info_url_pattern' => '',
+    'info_only_mine' => false,
+    'my_tracker_hosts' => '',
     'desktop_style' => 'standard',
     'name_max_lines' => 3,
     'stats_justify' => 'space-between',
@@ -104,6 +106,7 @@ return [
         ->css(__DIR__.'/resources/less/admin.less')
         ->content(function (Document $document): void {
             $document->payload['magnetLinkMissing'] = array_values(array_filter(['sockets', 'curl'], fn (string $name): bool => ! extension_loaded($name)));
+            $document->payload['magnetLinkMyTracker'] = resolve(Support\MyTracker::class)->found();
         }),
 
     new Extend\Locales(__DIR__.'/resources/locale'),

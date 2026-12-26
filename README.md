@@ -40,7 +40,7 @@ source before you send.
 
 **On the list of discussions**
 - Pointing at a discussion, or reaching it with the keyboard, shows its magnets and their numbers.
-- The number of seeders can stand next to every discussion, on phones too (off by default).
+- The number of seeders can stand next to every discussion, on phones too (off by default). It changes at once when the tooltip or a card in the discussion brings newer numbers.
 
 ![The list of discussions](https://raw.githubusercontent.com/TryHackX/flarum-magnet-link/HEAD/assets/list.webp)
 
@@ -52,6 +52,7 @@ source before you send.
 **For administrators**
 - Settings in tabs, a list of all magnets with clicks from the last 7 and 30 days, and a tool that tells why a tracker does not answer.
 - Your own tracker can be asked first, about all magnets of a discussion in one question.
+- A button on the card that opens the page about the torrent, on your tracker or on any other site. It can be there only for torrents that have your tracker.
 - Numbers can be refreshed in the background.
 - IP addresses of people who clicked are forgotten after 30 days.
 

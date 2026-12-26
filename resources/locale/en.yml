@@ -122,6 +122,10 @@ tryhackx-magnet-link:
       stats_justify_flex_start: "From the start of the line"
       info_url_pattern_label: "Address of the page about a torrent"
       info_url_pattern_help: "Adds a button that opens it to the card. The hash of the torrent goes in place of {hash}. An empty field removes the button."
+      info_only_mine_label: "That button only for torrents from my tracker"
+      info_only_mine_help: "The button is there when the link has the address of your tracker, or when your tracker was the one that counted the seeders. Other torrents have no page there."
+      my_tracker_hosts_label: "Hosts of my tracker"
+      my_tracker_hosts_help: "With a comma between them, without a port. An empty field shows what was found in the other settings and in Homepage Blocks, and that is what counts then."
 
       list_seeders_label: "Seeders on the list of discussions"
       list_seeders_help: "A small number next to a discussion, the last known state of the magnets in its first post. Only people who see the links see it."

@@ -135,4 +135,43 @@ class CardsTest extends MagnetTestCase
         $this->assertNull($this->cards($posted['token'] . '.')[0]['scrape']);
         $this->assertSame([], FakeTrackers::$asked);
     }
+
+    #[Test]
+    public function every_answer_carries_the_seeders_for_the_list_of_discussions(): void
+    {
+        $posted = $this->postMagnet();
+        $id = (string) $posted['discussion'];
+        $seeders = fn (string $path, array $query = []): string => json_encode(json_decode((string) $this->api('GET', $path, [], self::MEMBER, $query)->getBody())->list_seeders);
+        $tooltip = fn (): string => $seeders('/discussion/'.$id);
+        $card = fn (array $more = []): string => $seeders('/info/'.$posted['token'], $more + ['post_id' => (string) $posted['post']]);
+        $cards = fn (): string => $seeders('/info', ['items' => $posted['token'].'.'.$posted['post']]);
+
+        $this->assertSame(['{}', '{}', '{}'], [$tooltip(), $card(), $cards()]);
+
+        $this->changeSetting('list_seeders', '1');
+        FakeTrackers::$answers = ['a.example' => [9, 10, 2]];
+
+        $this->assertSame('{"'.$id.'":4}', $cards());
+        $this->assertSame('{"'.$id.'":9}', $card(['refresh' => '1']));
+        $this->assertSame(['{"'.$id.'":9}', '{"'.$id.'":9}', '{}'], [$tooltip(), $cards(), $card(['post_id' => ''])]);
+
+        $this->database()->table('posts')->where('id', $posted['post'])->update(['hidden_at' => '2020-01-01 00:00:00', 'hidden_user_id' => self::ADMIN]);
+        $this->assertSame(['{}', '{}'], [$cards(), $card()]);
+    }
+
+    #[Test]
+    public function the_details_button_can_be_only_for_torrents_of_my_tracker(): void
+    {
+        $posted = $this->postMagnet();
+        $card = fn (): array => $this->body($this->api('GET', '/info', [], self::MEMBER, ['items' => $posted['token'].'.'.$posted['post']]))['cards'][0];
+
+        $this->changeSetting('info_url_pattern', 'https://mine.example/{hash}');
+        $this->assertArrayNotHasKey('details', $card());
+
+        $this->changeSetting('info_only_mine', '1');
+        $this->assertFalse($card()['details']);
+
+        $this->changeSetting('my_tracker_hosts', 'other.example, A.example');
+        $this->assertArrayNotHasKey('details', $card());
+    }
 }

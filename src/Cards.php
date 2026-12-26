@@ -4,6 +4,7 @@ namespace TryHackX\MagnetLink;
 
 use Carbon\Carbon;
 use Flarum\Post\Post;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Collection;
@@ -11,11 +12,17 @@ use TryHackX\MagnetLink\Model\MagnetCustomName;
 use TryHackX\MagnetLink\Model\MagnetLink;
 use TryHackX\MagnetLink\Stats\LastState;
 use TryHackX\MagnetLink\Support\MagnetTags;
+use TryHackX\MagnetLink\Support\MyTracker;
 
 class Cards
 {
-    public function __construct(private ConnectionInterface $db, private PostClicks $clicks, private LastState $state)
-    {
+    public function __construct(
+        private ConnectionInterface $db,
+        private PostClicks $clicks,
+        private LastState $state,
+        private MyTracker $mine,
+        private SettingsRepositoryInterface $settings,
+    ) {
     }
 
     /**
@@ -43,12 +50,28 @@ class Cards
             ]
                 + ($postId === null ? [] : ['post_id' => $postId, 'has_custom_name' => $name !== null])
                 + ($name === null ? [] : ['custom_name' => $name])
+                + ($this->mine->hidesDetails($magnet, $states[$magnet->id] ?? null) ? ['details' => false] : [])
                 + ($magnet->getFileSize() === null ? [] : ['file_size' => $magnet->getFileSize(), 'file_size_formatted' => $magnet->getFormattedFileSize()]);
         }
 
         $this->remember($wanted, $posts);
 
         return $cards;
+    }
+
+    /**
+     * @param list<int|null> $postIds
+     * @return array<int, int> seeders for the list of discussions, by the id of the discussion
+     */
+    public function listSeeders(array $postIds, User $actor): array
+    {
+        if (! $this->settings->get('tryhackx-magnet-link.list_seeders')) {
+            return [];
+        }
+
+        $topics = Post::whereVisibleTo($actor)->whereIn('id', array_filter($postIds))->distinct()->pluck('discussion_id');
+
+        return $this->db->table('discussions')->whereIn('id', $topics)->whereNotNull('magnet_seeders')->pluck('magnet_seeders', 'id')->map(fn ($seeders): int => (int) $seeders)->all();
     }
 
     /**

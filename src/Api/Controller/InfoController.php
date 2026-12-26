@@ -46,7 +46,10 @@ class InfoController extends MagnetController
             $this->limiter->refund($key, ClientIp::of($request));
         }
 
-        return $this->cards->of([[$magnet, self::postId(Arr::get($params, 'post_id'))]], [$magnet->id => $state], $actor)[0]
+        $post = self::postId(Arr::get($params, 'post_id'));
+
+        return $this->cards->of([[$magnet, $post]], [$magnet->id => $state], $actor)[0]
+            + ['list_seeders' => (object) $this->cards->listSeeders([$post], $actor)]
             + ($refused === null ? [] : ['refresh' => $refused]);
     }
 }

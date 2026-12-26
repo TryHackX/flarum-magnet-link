@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import TimedCache from '../src/forum/utils/TimedCache.js';
 import cacheSeconds from '../src/forum/utils/cacheSeconds.js';
 import copyText from '../src/forum/utils/copyText.js';
+import showListSeeders from '../src/forum/utils/showListSeeders.js';
 import wrapInTags from '../src/forum/utils/wrapInTags.js';
 
 const forum = (enabled, seconds) => ({ attribute: (name) => ({ magnetCacheEnabled: enabled, magnetCacheTtl: seconds })[name] });
@@ -110,4 +111,28 @@ test('the button wraps what is selected or puts the cursor between empty tags', 
   wrapInTags(link);
   assert.equal(link.text, 'see [magnet]magnet:?x[/magnet] now');
   assert.equal(link.text.slice(0, link.cursor), 'see [magnet]magnet:?x[/magnet]');
+});
+
+test('new numbers get to the discussions that the browser has, and it draws the list again only then', () => {
+  const discussion = (seeders) => ({
+    data: { magnetSeeders: seeders },
+    attribute(name) {
+      return this.data[name];
+    },
+    pushData({ attributes }) {
+      Object.assign(this.data, attributes);
+    },
+  });
+  const known = { 1: discussion(5), 2: discussion(undefined), 3: discussion(7) };
+  const store = { getById: (type, id) => (type === 'discussions' ? known[id] : undefined) };
+  let drawn = 0;
+
+  globalThis.m = { redraw: () => drawn++ };
+  showListSeeders(store, { 1: 5, 9: 1 });
+  showListSeeders(store, undefined);
+  showListSeeders(store, []);
+  assert.equal(drawn, 0);
+  showListSeeders(store, { 1: 0, 2: 12, 3: 7 });
+  assert.deepEqual([known[1].data.magnetSeeders, known[2].data.magnetSeeders, known[3].data.magnetSeeders, drawn], [0, 12, 7, 1]);
+  delete globalThis.m;
 });

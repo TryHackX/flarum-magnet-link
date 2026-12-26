@@ -9,6 +9,7 @@ import cacheSeconds from './utils/cacheSeconds';
 import clickHint from './utils/clickHint';
 import copyText from './utils/copyText';
 import openMagnet from './utils/openMagnet';
+import showListSeeders from './utils/showListSeeders';
 import { problem, showFor, t } from './utils/texts';
 
 const TOKEN = /^[a-f0-9]{64}$/i;
@@ -103,6 +104,7 @@ export default class MagnetLinkManager {
     const found = new Map((answer.cards || []).map((data) => [keyOf({ token: data.token, postId: data.post_id }), data]));
 
     this.requests--;
+    showListSeeders(app.store, answer.list_seeders);
     cards.forEach((card) => {
       const data = found.get(keyOf(card)) || found.get(keyOf({ token: card.token }));
 
@@ -146,6 +148,7 @@ export default class MagnetLinkManager {
     if (data.scrape?.error_type === 'busy') return true;
 
     this.receive(card, data, true);
+    showListSeeders(app.store, data.list_seeders);
 
     return false;
   }
@@ -221,7 +224,8 @@ export default class MagnetLinkManager {
       const { refresh, scrape } = data;
       const busy = scrape?.error_type === 'busy';
 
-      this.sameMagnet(card.token).forEach((one) => this.receive(one, one === card ? data : { ...one.data, scrape }, true));
+      this.sameMagnet(card.token).forEach((one) => this.receive(one, one === card ? data : { ...one.data, scrape, details: data.details }, true));
+      showListSeeders(app.store, data.list_seeders);
 
       if (refresh) showFor(5, { type: 'warning' }, t('refresh_limit.' + refresh.reason, { seconds: refresh.retry_after }));
       else if (busy) showFor(5, { type: 'warning' }, problem('busy'));

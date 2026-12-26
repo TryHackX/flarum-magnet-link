@@ -39,7 +39,11 @@ class DiscussionMagnetsController extends MagnetController
         $visible = Discussion::whereVisibleTo($actor)->whereKey($id)->exists();
         $cards = $visible ? $this->cards($id, $actor) : [];
 
-        return ['discussion_id' => $id, 'magnets' => array_map(fn (array $card): array => Arr::except($card, ['token', 'info_hash']), $cards)];
+        return [
+            'discussion_id' => $id,
+            'magnets' => array_map(fn (array $card): array => Arr::except($card, ['token', 'info_hash', 'details']), $cards),
+            'list_seeders' => (object) $this->cards->listSeeders(array_column($cards, 'post_id'), $actor),
+        ];
     }
 
     /**
