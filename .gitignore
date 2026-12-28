@@ -2,3 +2,4 @@
 /js/node_modules/
 composer.lock
 tests/.phpunit.cache
+/js/dist/**/*.map

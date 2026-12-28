@@ -6,7 +6,6 @@ import api from './utils/api';
 import cacheSeconds from './utils/cacheSeconds';
 import showListSeeders from './utils/showListSeeders';
 
-const DELAY = 300;
 const GAP = 8;
 
 const complete = ({ scrape }) => !scrape || (scrape.success && !scrape.stale);
@@ -28,28 +27,9 @@ export default class DiscussionTooltip {
     window.addEventListener('popstate', () => this.leaveAll());
   }
 
-  /**
-   * @param {HTMLElement} target the part of a topic row that shows the tooltip
-   */
-  attach(target, discussionId) {
-    let timer;
-    const enter = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => this.show(discussionId, target), DELAY);
-    };
-    const leave = () => {
-      clearTimeout(timer);
-      this.hide();
-      this.requests.abort(discussionId);
-    };
-
-    if (window.matchMedia('(hover: hover)').matches) {
-      target.addEventListener('mouseenter', enter);
-      target.addEventListener('mouseleave', leave);
-    }
-
-    target.addEventListener('focusin', () => target.matches(':focus-visible') && enter());
-    target.addEventListener('focusout', leave);
+  leave(discussionId) {
+    this.hide();
+    this.requests.abort(discussionId);
   }
 
   async show(discussionId, target) {

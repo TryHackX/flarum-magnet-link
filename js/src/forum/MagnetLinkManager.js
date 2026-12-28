@@ -1,6 +1,4 @@
 import app from 'flarum/forum/app';
-import CopyLinksModal from './components/CopyLinksModal';
-import RenameMagnetModal from './components/RenameMagnetModal';
 import StatsQueue from './StatsQueue';
 import { accessView, failedView, invalidView, loadingView, magnetView } from './cards';
 import TimedCache from './utils/TimedCache';
@@ -197,7 +195,7 @@ export default class MagnetLinkManager {
     try {
       if (await copyText(text)) return true;
 
-      app.modal.show(CopyLinksModal, { text: await text });
+      app.modal.show(() => import('./components/CopyLinksModal'), { text: await text });
     } catch (error) {
       this.complain(error);
     }
@@ -250,7 +248,7 @@ export default class MagnetLinkManager {
   }
 
   rename(card) {
-    app.modal.show(RenameMagnetModal, {
+    app.modal.show(() => import('./components/RenameMagnetModal'), {
       card,
       onsave: (name) => {
         const { custom_name: before, ...data } = card.data;

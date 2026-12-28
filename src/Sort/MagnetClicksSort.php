@@ -9,22 +9,25 @@ use TryHackX\MagnetLink\PostClicks;
 class MagnetClicksSort extends SortColumn
 {
     /** @var 'sum'|'max'|'last' */
-    private string $what = 'sum';
+    private string $what;
+
+    private PostClicks $clicks;
 
     /**
      * @param 'sum'|'max'|'last' $what
      */
-    public static function of(string $name, string $what): static
+    public static function of(string $name, string $what, PostClicks $clicks): static
     {
         $sort = static::make($name);
         $sort->what = $what;
+        $sort->clicks = $clicks;
 
         return $sort;
     }
 
     public function apply(object $query, string $direction, Context $context): void
     {
-        $topics = resolve(PostClicks::class)->ofTopics($this->what);
+        $topics = $this->clicks->ofTopics($this->what);
         $metric = $query->getQuery()->getGrammar()->wrap('magnet_topics.metric');
 
         $query

@@ -5,8 +5,8 @@ import Icon from 'flarum/common/components/Icon';
 import extractText from 'flarum/common/utils/extractText';
 import CommentPost from 'flarum/forum/components/CommentPost';
 import DiscussionListItem from 'flarum/forum/components/DiscussionListItem';
-import DiscussionTooltip from './DiscussionTooltip';
 import MagnetLinkManager from './MagnetLinkManager';
+import attachTooltip from './attachTooltip';
 import editorButton from './editorButton';
 import { t } from './utils/texts';
 
@@ -76,8 +76,7 @@ app.initializers.add('tryhackx-magnet-link', () => {
     if (!this.attrs.discussion.attribute('hasMagnetLinks')) return;
 
     target.dataset.magnetTooltip = 'true';
-    app.magnetTooltip ??= new DiscussionTooltip();
-    app.magnetTooltip.attach(target, this.attrs.discussion.id());
+    attachTooltip(target, this.attrs.discussion.id());
   });
 
   let scheduled = false;

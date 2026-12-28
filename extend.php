@@ -18,8 +18,7 @@ use Flarum\Settings\SettingsRepositoryInterface;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Mail\Events\MessageSending;
 use TryHackX\MagnetLink\Api\Controller;
-use TryHackX\MagnetLink\Sort\MagnetClicksSort;
-use TryHackX\MagnetLink\Sort\MagnetSeedersSort;
+use TryHackX\MagnetLink\Sort\MagnetSorts;
 
 $bool = fn ($value): bool => (bool) $value;
 $number = fn (int $default, int $least, int $most): \Closure => fn ($value): int => max($least, min($most, is_numeric($value) ? (int) $value : $default));
@@ -99,6 +98,7 @@ foreach ([
 return [
     (new Extend\Frontend('forum'))
         ->js(__DIR__.'/js/dist/forum.js')
+        ->jsDirectory(__DIR__.'/js/dist/forum')
         ->css(__DIR__.'/resources/less/forum.less'),
 
     (new Extend\Frontend('admin'))
@@ -130,12 +130,7 @@ return [
                     && resolve(MagnetAccess::class)->of($context->getActor()) === MagnetAccess::OK)
                 ->get(fn (Discussion $discussion): int => (int) $discussion->magnet_seeders),
         ])
-        ->sorts(fn () => [
-            MagnetClicksSort::of('magnetClicksTotal', 'sum')->descendingAlias('most_magnet_clicks')->ascendingAlias('least_magnet_clicks'),
-            MagnetClicksSort::of('magnetClicksMax', 'max')->descendingAlias('most_magnet_clicks_single')->ascendingAlias('least_magnet_clicks_single'),
-            MagnetClicksSort::of('magnetLastClicked', 'last')->descendingAlias('recently_magnet_clicked')->ascendingAlias('oldest_magnet_clicked'),
-            MagnetSeedersSort::make('magnetSeeders')->descendingAlias('most_magnet_seeders')->ascendingAlias('least_magnet_seeders'),
-        ]),
+        ->sorts(MagnetSorts::class),
 
     (new Extend\Routes('api'))
         ->get('/magnet/info', 'magnet.cards', Controller\CardsController::class)
